@@ -78,17 +78,26 @@ FROM ingest.layer_file where round(pck_id)=12
 ;
 
 ---
+-- SELECT volat_file_write( '/tmp/pg_io/pk'||floor(pck_id)::text||'readme_table.txt', ingest.package_layers_summary(pck_id)::text ) FROM (select distinct pck_id from ingest.layer_file) t;
 
+||floor(pck_id)::text||'readme_table.txt', ingest.package_layers_summary(pck_id)::text ) FROM (select distinct pck_id from ingest.layer_file) t;
 
-SELECT jsonb_build_object(
-   'type','FeatureCollection',
-   'properties','BLablab diversos',
-   features,geojson_asis
- )::text
+SELECT volat_file_write( 
+   '/tmp/pg_io/pk27_file1_features.geojson',
+   jsonb_build_object(
+     'type','FeatureCollection',
+     'properties',to_jsonb(finfo),
+     'features',geojson_asis
+   )::text
+ ) as file_write
 FROM (
   SELECT jsonb_agg(  ST_AsGeoJSONb(geom, 6, 0, null, properties - 'setor' - 'datemodified')   ) AS geojson_asis
   FROM ingest.vw02simple_feature_asis
   WHERE file_id=1
-) t;
+) t, (
+  SELECT (ingest.layer_file_geomtype(file_id))[2] as ftname, pck_fileref_sha256, file_type, hash_md5 
+  FROM ingest.layer_file WHERE file_id=1
+) finfo
+;
 
 ```
