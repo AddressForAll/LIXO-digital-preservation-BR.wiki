@@ -76,4 +76,19 @@ geohash_distribution_format(feature_asis_summary->'distribution')
 )
 FROM ingest.layer_file where round(pck_id)=12
 ;
+
+---
+
+
+SELECT jsonb_build_object(
+   'type','FeatureCollection',
+   'properties','BLablab diversos',
+   features,geojson_asis
+ )::text
+FROM (
+  SELECT jsonb_agg(  ST_AsGeoJSONb(geom, 6, 0, null, properties - 'setor' - 'datemodified')   ) AS geojson_asis
+  FROM ingest.vw02simple_feature_asis
+  WHERE file_id=1
+) t;
+
 ```
