@@ -82,8 +82,14 @@ FROM ingest.layer_file where round(pck_id)=12
 
 ||floor(pck_id)::text||'readme_table.txt', ingest.package_layers_summary(pck_id)::text ) FROM (select distinct pck_id from ingest.layer_file) t;
 
-SELECT volat_file_write( 
-   '/tmp/pg_io/pk27_file1_features.geojson',
+WITH 
+ prefixes AS ( SELECT * FROM unnest(ingest.layer_file_distribution_prefixes(4)) t1(ghs_prefix) )
+ , finfo AS (
+  SELECT (ingest.layer_file_geomtype(file_id))[2] as ftname, pck_fileref_sha256, file_type, hash_md5 
+  FROM ingest.layer_file WHERE file_id=4
+ )
+SELECT ftname, ghs_prefix, volat_file_write( 
+   '/tmp/pg_io/pk27out/'|| ftname ||'_'|| ghs_prefix ||'.geojson',
    jsonb_build_object(
      'type','FeatureCollection',
      'properties',to_jsonb(finfo),
@@ -91,13 +97,14 @@ SELECT volat_file_write(
    )::text
  ) as file_write
 FROM (
-  SELECT jsonb_agg(  ST_AsGeoJSONb(geom, 6, 0, null, properties - 'setor' - 'datemodified')   ) AS geojson_asis
-  FROM ingest.vw02simple_feature_asis
-  WHERE file_id=1
-) t, (
-  SELECT (ingest.layer_file_geomtype(file_id))[2] as ftname, pck_fileref_sha256, file_type, hash_md5 
-  FROM ingest.layer_file WHERE file_id=1
-) finfo
+  SELECT ghs_prefix,
+         jsonb_agg(  ST_AsGeoJSONb(geom, 6, 0, null, properties - 'setor' - 'datemodified')   ) AS geojson_asis
+  FROM ingest.vw02simple_feature_asis, prefixes
+  WHERE file_id=4 AND ST_GeoHash(geom,6) LIKE ghs_prefix||'%'
+  GROUP BY ghs_prefix
+) t, finfo
 ;
+
+       4 |   58.1 | 6cd0d4b475e61b8cbd078787ea8b38ebdd051a1def026ca476d4a83d40354738.zip |   31 | shp       |         2 | d841935620ec6575d89203e727c520c0 | {"file": "/tmp/sandbox/_pk58_1/lograd.shp", "size": 6956252, "isdir": false, "access": "2021-06-08T04:07:56+00:00", "change": "2021-06-08T04:07:50+00:00", "creation": null, "modification": "2020-09-10T18:16:21+00:00"}   | {"n": 32119, "size": 3256, "n_unit": "segments", "bbox_km2": 765, "size_unit": "km", "distribution": {"6u": 7478, "6uj": 3582, "6un": 3889, "6ujz": 5963, "6unp": 7969, "6ujzp": 1104, "6unp3": 1112, "6unp9": 1022}}
 
 ```
