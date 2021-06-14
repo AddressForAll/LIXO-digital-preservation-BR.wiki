@@ -80,13 +80,13 @@ FROM ingest.layer_file where round(pck_id)=12
 ---
 -- SELECT volat_file_write( '/tmp/pg_io/pk'||floor(pck_id)::text||'readme_table.txt', ingest.package_layers_summary(pck_id)::text ) FROM (select distinct pck_id from ingest.layer_file) t;
 
-||floor(pck_id)::text||'readme_table.txt', ingest.package_layers_summary(pck_id)::text ) FROM (select distinct pck_id from ingest.layer_file) t;
+
 
 WITH 
- prefixes AS ( SELECT ingest.layer_file_distribution_prefixes(4) AS ghs_prefixes )
+ prefixes AS ( SELECT ingest.layer_file_distribution_prefixes(5) AS ghs_prefixes )
  , finfo AS (
-  SELECT (ingest.layer_file_geomtype(file_id))[2] as ftname, pck_fileref_sha256, file_type, hash_md5 
-  FROM ingest.layer_file WHERE file_id=4
+  SELECT (ingest.layer_file_geomtype(file_id))[3] as ftname, pck_fileref_sha256, file_type, hash_md5 
+  FROM ingest.layer_file WHERE file_id=5
  )
 SELECT ftname, ghs_prefix, volat_file_write( 
    '/tmp/pg_io/pk27out/'|| ftname ||'_'|| ghs_prefix ||'.geojson',
@@ -100,7 +100,7 @@ FROM (
   SELECT geohash_checkprefix(ST_GeoHash(geom,6), ghs_prefixes) as ghs_prefix,
          jsonb_agg(  ST_AsGeoJSONb(geom, 6, 0, null, properties - 'setor' - 'datemodified')   ) AS geojson_asis
   FROM ingest.vw02simple_feature_asis, prefixes
-  WHERE file_id=4 
+  WHERE file_id=5
   GROUP BY 1
 ) t, finfo
 ;
